@@ -1,0 +1,256 @@
+/* ===============================
+   DESIGN TOKENS (BEST PRACTICE)
+=============================== */
+:root {
+  --stc-purple: #5B0E8B;
+  --stc-purple-dark: #3A1558;
+  --stc-red: #E11D48;
+
+  --bg-light: #F5F0FA;
+  --bg-dark: #0F172A;
+
+  --text-light: #FFFFFF;
+  --text-dark: #1F2937;
+  --border-light: #E5E7EB;
+}
+
+/* ===============================
+   GLOBAL RESET & FONT
+=============================== */
+* {
+  box-sizing: border-box;
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-light);
+  color: var(--text-dark);
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+body.dark {
+  background: var(--bg-dark);
+  color: #E5E7EB;
+}
+
+/* ===============================
+   LAYOUT
+=============================== */
+.app-container {
+  display: flex;
+  height: 100vh;
+}
+
+/* ===============================
+   SIDEBAR (SOLUTIONS BY STC)
+=============================== */
+.sidebar {
+  width: 280px;
+  background: linear-gradient(
+    180deg,
+    var(--stc-purple) 0%,
+    var(--stc-purple-dark) 100%
+  );
+  color: var(--text-light);
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar img {
+  width: 150px;
+  margin-bottom: 26px;
+}
+
+.sidebar h2 {
+  margin: 0 0 10px 0;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.sidebar p {
+  font-size: 14px;
+  opacity: 0.92;
+  line-height: 1.6;
+  margin-bottom: 24px;
+}
+
+.sidebar button {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.14);
+  color: white;
+  transition: background 0.2s ease;
+}
+
+.sidebar button:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* ===============================
+   MAIN AREA
+=============================== */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===============================
+   HEADER
+=============================== */
+.header {
+  background: var(--stc-purple);
+  color: white;
+  padding: 18px 26px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+/* ===============================
+   CHAT AREA
+=============================== */
+.chat-area {
+  flex: 1;
+  padding: 26px;
+  overflow-y: auto;
+}
+
+/* ===============================
+   MESSAGE ANIMATION
+=============================== */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.message {
+  max-width: 70%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  animation: fadeInUp 0.25s ease-out;
+  line-height: 1.5;
+}
+
+/* USER MESSAGE */
+.message.user {
+  background: #EDE9FE;
+  align-self: flex-end;
+  margin-left: auto;
+  font-weight: 500;
+}
+
+/* BOT MESSAGE */
+.message.bot {
+  background: white;
+  border: 1px solid var(--border-light);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* DARK MODE MESSAGES */
+body.dark .message.bot {
+  background: #1E293B;
+  color: #E5E7EB;
+  border-color: #334155;
+}
+
+body.dark .message.user {
+  background: #312E81;
+  color: white;
+}
+
+/* ===============================
+   TYPING INDICATOR
+=============================== */
+.typing {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+@keyframes blink {
+  0% { opacity: 0.2; }
+  20% { opacity: 1; }
+  100% { opacity: 0.2; }
+}
+
+.typing span {
+  animation: blink 1.4s infinite both;
+}
+
+.typing span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.typing span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+/* ===============================
+   INPUT AREA
+=============================== */
+.input-area {
+  display: flex;
+  padding: 16px 20px;
+  background: white;
+  border-top: 1px solid var(--border-light);
+}
+
+body.dark .input-area {
+  background: #020617;
+  border-top-color: #334155;
+}
+
+.input-area input {
+  flex: 1;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #D1D5DB;
+  font-size: 14px;
+}
+
+.input-area input:focus {
+  outline: none;
+  border-color: var(--stc-red);
+}
+
+body.dark .input-area input {
+  background: #020617;
+  color: white;
+  border-color: #334155;
+}
+
+/* SEND BUTTON (STC RED) */
+.input-area button {
+  margin-left: 12px;
+  padding: 12px 24px;
+  background: var(--stc-red);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.input-area button:hover {
+  background: #BE123C;
+  transform: translateY(-1px);
+}
