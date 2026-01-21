@@ -12,6 +12,25 @@ from openai import OpenAI
 from local_llm import generate_response as generate_local_response
 
 # --------------------------------------------------
+# Formatting Prompt (LIGHT & HUMAN)
+# --------------------------------------------------
+FORMAT_PROMPT = """
+You are an HR Analytics Assistant.
+
+Answer in a clean, simple, and professional way.
+
+Formatting rules:
+- Start with a short, direct sentence.
+- Use bullet points only when listing items.
+- Keep sentences short and clear.
+- Do NOT use titles, labels, or section headers.
+- Do NOT use markdown symbols (*, **, ###).
+- Do NOT use emojis.
+- Avoid long paragraphs.
+- The response should look like a normal professional chat message.
+"""
+
+# --------------------------------------------------
 # Helpers
 # --------------------------------------------------
 def build_history_text(history, max_turns=4):
@@ -85,9 +104,11 @@ def chat():
         return handle_cloud_chat(user_input)
 
 
+
 # ==================================================
-# CLOUD — ORIGINAL LOGIC + MEMORY
+# CLOUD CHAT
 # ==================================================
+
 def handle_cloud_chat(user_input):
     q = user_input.lower()
     session.setdefault("history", [])
@@ -105,20 +126,44 @@ def handle_cloud_chat(user_input):
 
     session["user_questions"].append(user_input)
 
+    # greeting
     if q in ["hi", "hello", "hey", "good morning", "good evening"]:
         answer = (
-            "Hello! I’m the HR Analytics Assistant. "
-            "You can ask me questions about employee attrition, departments, "
+            "Hello! I can help you explore employee attrition, departments, "
             "job roles, income, and work conditions."
         )
         session["history"].append({"user": user_input, "assistant": answer})
         return jsonify({"reply": answer})
 
-    # deterministic
+    # --------------------------------------------------
+    # DETERMINISTIC QUESTIONS (NO LLM)
+    # --------------------------------------------------
+    df = pd.read_csv(DATA_PATH)
+
+    if "how many employees" in q:
+        answer = f"The company has {len(df)} employees."
+        session["history"].append({"user": user_input, "assistant": answer})
+        return jsonify({"reply": answer})
+
+    if "how many departments" in q or "number of departments" in q:
+        departments = sorted(df["Department"].unique())
+        answer = (
+            f"The company has {len(departments)} departments:\n"
+            + "\n".join(f"- {d}" for d in departments)
+        )
+        session["history"].append({"user": user_input, "assistant": answer})
+        return jsonify({"reply": answer})
+
+    if "attrition rate" in q and "department" not in q:
+        df["AttritionBin"] = df["Attrition"].str.lower().map({"yes": 1, "no": 0})
+        rate = round(df["AttritionBin"].mean() * 100, 2)
+        answer = f"The overall attrition rate is {rate}%."
+        session["history"].append({"user": user_input, "assistant": answer})
+        return jsonify({"reply": answer})
+
     if "attrition rate" in q and "department" in q:
-        df = pd.read_csv(DATA_PATH)
-        df["Attrition"] = df["Attrition"].str.lower().map({"yes": 1, "no": 0})
-        rates = df.groupby("Department")["Attrition"].mean().mul(100).round(2)
+        df["AttritionBin"] = df["Attrition"].str.lower().map({"yes": 1, "no": 0})
+        rates = df.groupby("Department")["AttritionBin"].mean().mul(100).round(2)
 
         answer = "Attrition rate by department:\n"
         for d, r in rates.items():
@@ -127,7 +172,9 @@ def handle_cloud_chat(user_input):
         session["history"].append({"user": user_input, "assistant": answer})
         return jsonify({"reply": answer})
 
-    # RAG
+    # --------------------------------------------------
+    # RAG + LLM (INSIGHTS ONLY)
+    # --------------------------------------------------
     results = collection.query(query_texts=[user_input], n_results=6)
     docs = results["documents"][0]
 
@@ -140,15 +187,15 @@ def handle_cloud_chat(user_input):
     conversation = build_history_text(session["history"])
 
     prompt = f"""
-You are an HR analytics assistant.
+{FORMAT_PROMPT}
 
 Conversation history:
 {conversation}
 
-Context:
+Relevant HR data:
 {context}
 
-Question:
+User question:
 {user_input}
 """
 
@@ -164,8 +211,9 @@ Question:
     return jsonify({"reply": answer})
 
 
+
 # ==================================================
-# LOCAL — ORIGINAL LOGIC + MEMORY
+# LOCAL CHAT
 # ==================================================
 def handle_local_chat(user_input):
     q = user_input.lower()
@@ -185,21 +233,52 @@ def handle_local_chat(user_input):
 
     if q in ["hi", "hello", "hey", "good morning", "good evening"]:
         answer = (
-            "Hello! I’m the HR Analytics Assistant. "
-            "You can ask me questions about employee attrition, departments, "
+            "Hello! I can help you explore employee attrition, departments, "
             "job roles, income, and work conditions."
         )
         session["history"].append({"user": user_input, "assistant": answer})
         return jsonify({"reply": answer})
 
+    # --------------------------------------------------
+    # DETERMINISTIC QUESTIONS
+    # --------------------------------------------------
     df = pd.read_csv(DATA_PATH)
-    df["AttritionBin"] = df["Attrition"].str.lower().map({"yes": 1, "no": 0})
 
     if "how many employees" in q:
         answer = f"The company has {len(df)} employees."
         session["history"].append({"user": user_input, "assistant": answer})
         return jsonify({"reply": answer})
 
+    if "how many departments" in q or "number of departments" in q:
+        departments = sorted(df["Department"].unique())
+        answer = (
+            f"The company has {len(departments)} departments:\n"
+            + "\n".join(f"- {d}" for d in departments)
+        )
+        session["history"].append({"user": user_input, "assistant": answer})
+        return jsonify({"reply": answer})
+
+    if "attrition rate" in q and "department" not in q:
+        df["AttritionBin"] = df["Attrition"].str.lower().map({"yes": 1, "no": 0})
+        rate = round(df["AttritionBin"].mean() * 100, 2)
+        answer = f"The overall attrition rate is {rate}%."
+        session["history"].append({"user": user_input, "assistant": answer})
+        return jsonify({"reply": answer})
+
+    if "attrition rate" in q and "department" in q:
+        df["AttritionBin"] = df["Attrition"].str.lower().map({"yes": 1, "no": 0})
+        rates = df.groupby("Department")["AttritionBin"].mean().mul(100).round(2)
+
+        answer = "Attrition rate by department:\n"
+        for d, r in rates.items():
+            answer += f"- {d}: {r}%\n"
+
+        session["history"].append({"user": user_input, "assistant": answer})
+        return jsonify({"reply": answer})
+
+    # --------------------------------------------------
+    # RAG + LOCAL LLM
+    # --------------------------------------------------
     results = collection.query(query_texts=[user_input], n_results=3)
     docs = results["documents"][0]
 
@@ -212,15 +291,15 @@ def handle_local_chat(user_input):
     conversation = build_history_text(session["history"])
 
     prompt = f"""
-You are an HR analytics assistant.
+{FORMAT_PROMPT}
 
 Conversation history:
 {conversation}
 
-Context:
+Relevant HR data:
 {context}
 
-Question:
+User question:
 {user_input}
 """
 
